@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>나만의 키친 레시피 북</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Noto Sans KR & Gowun Batang for warm kitchen feel -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Gowun+Batang:wght@700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Tone.js for gentle kitchen timer chime (no external audio URLs) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/tone/14.8.49/Tone.js"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['"Noto Sans KR"', 'sans-serif'],
+                        serif: ['"Gowun Batang"', 'serif'],
+                    },
+                    colors: {
+                        cream: {
+                            50: '#FDFBF7',
+                            100: '#F8F4EC',
+                            200: '#EFE8D8',
+                            300: '#E2D6BE',
+                        },
+                        terracotta: {
+                            50: '#FDF4F2',
+                            100: '#FCE6E1',
+                            500: '#D96B4F',
+                            600: '#C2553A',
+                            700: '#A3432B',
+                        },
+                        sage: {
+                            50: '#F3F6F3',
+                            100: '#E3EBE3',
+                            500: '#6B8E6B',
+                            600: '#557555',
+                            700: '#425C42',
+                        },
+                        charcoal: {
+                            700: '#3D3A36',
+                            800: '#2B2926',
+                            900: '#1C1B19',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #FDFBF7;
+            color: #2B2926;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Hide scrollbar for horizontal lists */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Smooth card hover */
+        .card-hover {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(43, 41, 38, 0.08), 0 8px 10px -6px rgba(43, 41, 38, 0.04);
+        }
+    </style>
+</head>
+<body class="min-h-screen flex flex-col font-sans antialiased selection:bg-terracotta-100 selection:text-terracotta-700">
+
+    <!-- Top Navigation Bar -->
+    <header class="sticky top-0 z-30 bg-cream-50/90 backdrop-blur-md border-b border-cream-200">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+            <!-- Brand Logo -->
+            <div class="flex items-center gap-2.5 cursor-pointer" onclick="app.resetFilters()">
+                <div class="w-9 h-9 rounded-xl bg-terracotta-500 text-white flex items-center justify-center shadow-sm">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6.253v13m0-13C10.832 5.477 9.246 5 7.5 5S4.168 5.477 3 6.253v13C4.168 18.477 5.754 18 7.5 18s3.332.477 4.5 1.253m0-13C13.168 5.477 14.754 5 16.5 5c1.747 0 3.332.477 4.5 1.253v13C19.832 18.477 18.247 18 16.5 18c-1.746 0-3.332.477-4.5 1.253"></path>
+                    </svg>
+                </div>
+                <div>
+                    <h1 class="font-serif text-lg sm:text-xl font-bold text-charcoal-900 tracking-tight leading-none">나만의 키친 북</h1>
+                    <p class="text-[11px] text-charcoal-700/70 mt-0.5 hidden sm:block">무료 로컬 레시피 저장소</p>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="app.openBackupModal()" class="p-2.5 sm:px-3.5 sm:py-2 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-800 text-sm font-medium transition flex items-center gap-1.5" title="데이터 백업 및 복원">
+                    <svg class="w-4 h-4 text-charcoal-700" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7H5a2 2 0 00-2 2v9a2 2 0 002 2h14a2 2 0 002-2V9a2 2 0 00-2-2h-3m-1 4l-3 3m0 0l-3-3m3 3V4"></path>
+                    </svg>
+                    <span class="hidden md:inline">백업/복원</span>
+                </button>
+                <button type="button" onclick="app.openEditorModal()" class="px-3.5 py-2.5 sm:px-4 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 active:bg-terracotta-700 text-white text-sm font-semibold shadow-sm transition flex items-center gap-1.5">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4"></path>
+                    </svg>
+                    <span>새 레시피</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 py-6 pb-28">
+
+        <!-- Sample Data Banner -->
+        <div id="sample-banner" class="hidden mb-5 p-3.5 sm:px-5 rounded-2xl bg-sage-50 border border-sage-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="flex items-start sm:items-center gap-2.5 text-sm text-sage-700">
+                <span class="text-lg">🌿</span>
+                <span>기능을 바로 체험해보실 수 있도록 <strong>기본 추천 레시피 3개</strong>가 담겨 있어요. 언제든 삭제하거나 수정할 수 있습니다.</span>
+            </div>
+            <button type="button" onclick="app.clearSampleRecipes()" class="self-end sm:self-auto shrink-0 px-3 py-1.5 rounded-lg bg-white hover:bg-sage-100 text-sage-700 border border-sage-300 text-xs font-semibold transition">
+                샘플 레시피 모두 비우기
+            </button>
+        </div>
+
+        <!-- Search & Filter Controls -->
+        <div class="space-y-4 mb-6">
+            <div class="flex flex-col sm:flex-row gap-3">
+                <!-- Search Input -->
+                <div class="relative flex-1">
+                    <svg class="w-5 h-5 text-gray-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path>
+                    </svg>
+                    <input type="text" id="search-input" oninput="app.handleSearch(this.value)" placeholder="요리명, 재료(예: 간장, 새우), #태그로 검색..."
+                        class="w-full pl-11 pr-10 py-3 rounded-2xl bg-white border border-cream-300 focus:border-terracotta-500 focus:ring-2 focus:ring-terracotta-500/20 outline-none text-sm sm:text-base transition shadow-sm">
+                    <button type="button" id="clear-search-btn" onclick="app.clearSearch()" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 text-gray-400 hover:text-gray-600">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                    </button>
+                </div>
+
+                <!-- Favorite Toggle & Sort -->
+                <div class="flex items-center gap-2">
+                    <button type="button" id="fav-filter-btn" onclick="app.toggleFavFilter()" class="px-3.5 py-3 rounded-2xl bg-white border border-cream-300 hover:bg-cream-100 text-charcoal-800 text-sm font-medium transition flex items-center gap-1.5 shrink-0 shadow-sm">
+                        <svg id="fav-filter-icon" class="w-4 h-4 text-gray-400 transition-colors" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                        </svg>
+                        <span>즐겨찾기</span>
+                    </button>
+
+                    <select id="sort-select" onchange="app.handleSort(this.value)" class="px-3.5 py-3 rounded-2xl bg-white border border-cream-300 text-charcoal-800 text-sm font-medium outline-none focus:border-terracotta-500 shadow-sm cursor-pointer">
+                        <option value="updated">최근 수정순</option>
+                        <option value="name">이름순 (가나다)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Horizontal Swipeable Category Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1" id="category-tabs">
+                <!-- Populated by JS -->
+            </div>
+        </div>
+
+        <!-- Status Bar -->
+        <div class="flex items-center justify-between mb-4 text-sm text-charcoal-700/80">
+            <span id="recipe-count-label">총 0개의 레시피</span>
+            <span class="text-xs bg-cream-200/70 px-2.5 py-1 rounded-full text-charcoal-700">✓ 내 기기 무료 저장</span>
+        </div>
+
+        <!-- Multi-Select Action Bar -->
+        <div id="multi-select-bar" class="hidden mb-4 p-3.5 sm:px-5 rounded-2xl bg-charcoal-900 text-white flex items-center justify-between gap-3 shadow-md">
+            <div class="flex items-center gap-2.5 text-sm font-semibold">
+                <span id="selected-count-label">0개 선택됨</span>
+                <button type="button" onclick="app.toggleSelectAll()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-medium transition">
+                    전체 선택
+                </button>
+            </div>
+            <div class="flex items-center gap-2">
+                <button type="button" onclick="app.exitSelectionMode()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold transition">
+                    취소
+                </button>
+                <button type="button" onclick="app.requestBulkDelete()" class="px-3.5 py-1.5 rounded-lg bg-terracotta-500 hover:bg-terracotta-600 text-white text-xs font-bold transition">
+                    선택 삭제
+                </button>
+            </div>
+        </div>
+
+        <!-- Recipe Cards Grid -->
+        <div id="recipe-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
+            <!-- Populated by JS -->
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="hidden py-16 px-4 text-center bg-white rounded-3xl border border-cream-200 shadow-sm">
+            <div class="w-16 h-16 mx-auto mb-4 rounded-2xl bg-cream-100 flex items-center justify-center text-3xl">🍳</div>
+            <h3 class="text-lg font-bold text-charcoal-900 mb-1">표시할 레시피가 없습니다</h3>
+            <p class="text-sm text-charcoal-700/70 mb-6 max-w-md mx-auto">검색어나 카테고리 조건을 바꾸거나, 새 레시피를 바로 추가해 보세요.</p>
+            <button type="button" onclick="app.openEditorModal()" class="px-5 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-sm font-semibold shadow-sm transition inline-flex items-center gap-2">
+                <span>+ 새 레시피 작성하기</span>
+            </button>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 1: RECIPE DETAIL & COOKING MODE VIEWER                          -->
+    <!-- ===================================================================== -->
+    <div id="viewer-modal" class="fixed inset-0 z-40 hidden bg-cream-50 overflow-y-auto">
+        <!-- Sticky Top Bar -->
+        <div class="sticky top-0 z-20 bg-cream-50/95 backdrop-blur-md border-b border-cream-200 px-4 sm:px-6 py-3">
+            <div class="max-w-4xl mx-auto flex items-center justify-between gap-2">
+                <button type="button" onclick="app.closeViewer()" class="p-2 -ml-2 rounded-xl hover:bg-cream-200 text-charcoal-800 flex items-center gap-1.5 font-medium text-sm transition">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    <span>목록으로</span>
+                </button>
+
+                <div class="flex items-center gap-2">
+                    <button type="button" id="wakelock-btn" onclick="app.toggleWakeLock()" class="px-3 py-2 rounded-xl border border-cream-300 bg-white hover:bg-cream-100 text-charcoal-800 text-xs sm:text-sm font-semibold transition flex items-center gap-1.5 shadow-sm" title="요리 중 화면 꺼짐 방지">
+                        <span id="wakelock-dot" class="w-2 h-2 rounded-full bg-gray-300"></span>
+                        <span>화면 꺼짐 방지</span>
+                    </button>
+
+                    <div class="relative">
+                        <button type="button" onclick="app.toggleViewerMenu()" class="p-2 rounded-xl bg-white border border-cream-300 hover:bg-cream-100 text-charcoal-800 transition">
+                            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z"></path></svg>
+                        </button>
+                        <div id="viewer-dropdown" class="hidden absolute right-0 mt-2 w-40 bg-white rounded-2xl shadow-xl border border-cream-200 py-1.5 z-30 text-sm">
+                            <button type="button" onclick="app.editCurrentRecipe()" class="w-full px-4 py-2.5 text-left hover:bg-cream-100 flex items-center gap-2 text-charcoal-800 font-medium">
+                                <span>✏️ 레시피 수정</span>
+                            </button>
+                            <button type="button" onclick="app.duplicateCurrentRecipe()" class="w-full px-4 py-2.5 text-left hover:bg-cream-100 flex items-center gap-2 text-charcoal-800 font-medium">
+                                <span>📋 복제하기</span>
+                            </button>
+                            <hr class="my-1 border-cream-200">
+                            <button type="button" onclick="app.requestDeleteRecipe()" class="w-full px-4 py-2.5 text-left hover:bg-red-50 flex items-center gap-2 text-red-600 font-medium">
+                                <span>🗑️ 삭제하기</span>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Viewer Body -->
+        <div id="viewer-content" class="max-w-4xl mx-auto px-4 sm:px-6 py-6 pb-36">
+            <!-- Dynamically Rendered Recipe Details -->
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 2: STREAMLINED RECIPE INPUT / EDIT MODAL                        -->
+    <!-- ===================================================================== -->
+    <div id="editor-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm overflow-y-auto">
+        <div class="min-h-screen px-3 sm:px-6 py-5 flex items-center justify-center">
+            <div class="bg-cream-50 w-full max-w-2xl rounded-3xl shadow-2xl border border-cream-200 overflow-hidden">
+                <!-- Editor Header -->
+                <div class="px-5 py-4 bg-white border-b border-cream-200 flex items-center justify-between">
+                    <button type="button" onclick="app.closeEditorModal()" class="p-1.5 -ml-1.5 rounded-xl hover:bg-cream-100 text-charcoal-800 flex items-center gap-1 text-sm font-medium">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"></path></svg>
+                    </button>
+                    <h2 id="editor-title" class="font-serif text-lg sm:text-xl font-bold text-charcoal-900">레시피 입력</h2>
+                    <div class="w-7"></div>
+                </div>
+
+                <!-- Streamlined Form (No prep time, no difficulty, free-text ingredients & steps) -->
+                <form id="recipe-form" onsubmit="app.saveRecipe(event)" class="p-4 sm:p-6 space-y-4 max-h-[84vh] overflow-y-auto">
+                    <input type="hidden" id="edit-id">
+
+                    <!-- Recipe Name + Icon Picker -->
+                    <div class="bg-white p-4 rounded-2xl border border-cream-200 space-y-4">
+                        <div>
+                            <label class="block text-sm font-bold text-charcoal-900 mb-2">레시피명 <span class="text-terracotta-500">*</span></label>
+                            <div class="flex items-center gap-2.5">
+                                <button type="button" id="emoji-picker-btn" onclick="app.cycleEmoji()" title="아이콘 바꾸기"
+                                    class="w-12 h-12 shrink-0 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 flex items-center justify-center text-2xl transition">
+                                    🍽️
+                                </button>
+                                <input type="text" id="edit-name" required placeholder="레시피 이름을 입력하세요"
+                                    class="flex-1 px-4 py-3 rounded-xl bg-cream-50/60 border border-cream-300 focus:border-terracotta-500 focus:bg-white outline-none text-base font-medium">
+                            </div>
+                        </div>
+
+                        <!-- Horizontal Swipeable Category Chips (No popup selector) -->
+                        <div>
+                            <label class="block text-sm font-bold text-charcoal-900 mb-2">카테고리</label>
+                            <div id="editor-category-chips" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1">
+                                <!-- Populated by JS -->
+                            </div>
+                        </div>
+
+                        <!-- Tags & Source Link -->
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                            <div>
+                                <label class="block text-xs font-bold text-charcoal-700 mb-1">태그 (쉼표로 구분)</label>
+                                <input type="text" id="edit-tags" placeholder="예: 자취요리, 밑반찬, 초간단"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50/60 border border-cream-300 focus:border-terracotta-500 focus:bg-white text-sm outline-none">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-bold text-charcoal-700 mb-1">참고 링크 / 출처 (선택)</label>
+                                <input type="text" id="edit-source" placeholder="레시피 원본 URL 또는 메모"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50/60 border border-cream-300 focus:border-terracotta-500 focus:bg-white text-sm outline-none">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Free-form Ingredients Box -->
+                    <div class="bg-white p-4 rounded-2xl border border-cream-200 space-y-2">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <label for="edit-ingredients-text" class="text-sm font-bold text-charcoal-900">재료</label>
+                            <span class="text-xs text-gray-500">1. 2. 3. 또는 줄바꿈으로 쓰면 항목별로 나뉘어요</span>
+                        </div>
+                        <textarea id="edit-ingredients-text" rows="5" required
+                            placeholder="1. 간장 1큰술&#10;2. 다진 마늘 0.5큰술&#10;3. 당근 1/2개&#10;4. 대파 약간"
+                            class="w-full px-3.5 py-3 rounded-xl bg-cream-50/60 border border-cream-300 focus:border-terracotta-500 focus:bg-white outline-none text-sm leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Free-form Steps Box -->
+                    <div class="bg-white p-4 rounded-2xl border border-cream-200 space-y-2">
+                        <div class="flex items-baseline justify-between gap-2">
+                            <label for="edit-steps-text" class="text-sm font-bold text-charcoal-900">조리법</label>
+                            <span class="text-xs text-gray-500">1. 2. 3. 번호로 구분하면 단계별로 표시돼요</span>
+                        </div>
+                        <textarea id="edit-steps-text" rows="6" required
+                            placeholder="1. 팬에 기름을 두르고 재료를 볶습니다.&#10;2. 양념을 넣고 중불에서 자작하게 끓입니다.&#10;3. 접시에 담아 마무리합니다."
+                            class="w-full px-3.5 py-3 rounded-xl bg-cream-50/60 border border-cream-300 focus:border-terracotta-500 focus:bg-white outline-none text-sm leading-relaxed"></textarea>
+                    </div>
+
+                    <!-- Notes Box -->
+                    <div class="bg-white p-4 rounded-2xl border border-cream-200 space-y-2">
+                        <label for="edit-notes" class="block text-sm font-bold text-charcoal-900">메모</label>
+                        <textarea id="edit-notes" rows="2" placeholder="보관 방법, 맛 조절 팁 등 자유롭게 메모하세요"
+                            class="w-full px-3.5 py-2.5 rounded-xl bg-cream-50/60 border border-cream-300 focus:border-terracotta-500 focus:bg-white outline-none text-sm"></textarea>
+                    </div>
+
+                    <!-- Save Button -->
+                    <button type="submit" class="w-full py-3.5 rounded-2xl bg-terracotta-500 hover:bg-terracotta-600 active:bg-terracotta-700 text-white text-base font-bold shadow-sm transition">
+                        저장하기
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- MODAL 3: BACKUP & RESTORE MODAL                                       -->
+    <!-- ===================================================================== -->
+    <div id="backup-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-cream-50 w-full max-w-md rounded-3xl shadow-2xl border border-cream-200 overflow-hidden">
+            <div class="px-6 py-4 bg-white border-b border-cream-200 flex items-center justify-between">
+                <h3 class="font-serif text-lg font-bold text-charcoal-900">레시피 백업 및 불러오기</h3>
+                <button type="button" onclick="app.closeBackupModal()" class="p-1.5 rounded-xl hover:bg-cream-100 text-gray-500">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path></svg>
+                </button>
+            </div>
+            <div class="p-6 space-y-5">
+                <p class="text-sm text-charcoal-700 leading-relaxed">
+                    모든 레시피는 현재 기기 브라우저에 무료로 저장됩니다. 다른 기기로 옮기거나 지인에게 공유하려면 파일로 백업하세요.
+                </p>
+
+                <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-2.5">
+                    <div class="font-bold text-sm text-charcoal-900">1. 백업 파일 내보내기 (저장)</div>
+                    <p class="text-xs text-gray-500">현재 저장된 레시피를 JSON 파일로 다운로드합니다.</p>
+                    <button type="button" onclick="app.exportData()" class="w-full py-2.5 rounded-xl bg-sage-600 hover:bg-sage-700 text-white text-sm font-semibold transition flex items-center justify-center gap-2">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        <span>백업 파일 다운로드 (.json)</span>
+                    </button>
+                </div>
+
+                <div class="p-4 rounded-2xl bg-white border border-cream-200 space-y-2.5">
+                    <div class="font-bold text-sm text-charcoal-900">2. 백업 파일 불러오기 (복원)</div>
+                    <p class="text-xs text-gray-500">기존 레시피는 유지되면서 백업 파일의 레시피가 추가됩니다.</p>
+                    <label class="w-full py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 border border-cream-300 text-charcoal-800 text-sm font-semibold transition flex items-center justify-center gap-2 cursor-pointer">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path></svg>
+                        <span>백업 파일 선택하기</span>
+                        <input type="file" accept=".json" onchange="app.importData(event)" class="hidden">
+                    </label>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- CUSTOM CONFIRMATION DIALOG                                            -->
+    <!-- ===================================================================== -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden bg-black/50 backdrop-blur-sm flex items-center justify-center p-4">
+        <div class="bg-white w-full max-w-sm rounded-3xl shadow-2xl border border-cream-200 p-6 text-center space-y-4">
+            <div class="w-12 h-12 mx-auto rounded-2xl bg-terracotta-50 text-terracotta-500 flex items-center justify-center text-2xl">⚠️</div>
+            <h3 id="confirm-title" class="text-lg font-bold text-charcoal-900">확인</h3>
+            <p id="confirm-message" class="text-sm text-charcoal-700">정말 진행하시겠습니까?</p>
+            <div class="flex gap-2.5 pt-2">
+                <button type="button" onclick="app.closeConfirmModal()" class="flex-1 py-2.5 rounded-xl bg-cream-100 hover:bg-cream-200 text-charcoal-800 text-sm font-semibold transition">취소</button>
+                <button type="button" id="confirm-ok-btn" class="flex-1 py-2.5 rounded-xl bg-terracotta-500 hover:bg-terracotta-600 text-white text-sm font-bold transition">확인</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- FLOATING MULTI-TIMER BAR                                              -->
+    <!-- ===================================================================== -->
+    <div id="timer-dock" class="fixed bottom-4 left-1/2 -translate-x-1/2 z-50 w-[94%] max-w-xl hidden">
+        <div class="bg-charcoal-900/95 backdrop-blur-md text-white rounded-2xl shadow-2xl border border-white/10 p-3 space-y-2" id="timer-list">
+            <!-- Active timers rendered here -->
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- TOAST NOTIFICATION                                                    -->
+    <!-- ===================================================================== -->
+    <div id="toast" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 pointer-events-none opacity-0 transition-all duration-300 transform -translate-y-2">
+        <div class="bg-charcoal-800 text-white px-4 py-2.5 rounded-full shadow-lg text-sm font-medium flex items-center gap-2">
+            <span id="toast-msg">저장되었습니다</span>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * Personal Kitchen Recipe Book Application
+         * Free local storage with streamlined free-text ingredients & numbered steps
+         */
+        const STORAGE_KEY = 'my_kitchen_recipes_v2';
+        const LEGACY_STORAGE_KEY = 'my_kitchen_recipes_v1';
+        const CATEGORIES = ['전체', '한식', '양식', '파스타/면', '찌개/국', '일식/중식', '간식/반찬', '소스/양념', '기타'];
+        const EDITOR_CATEGORIES = ['한식', '양식', '파스타/면', '찌개/국', '일식/중식', '간식/반찬', '소스/양념', '기타'];
+        const RECIPE_EMOJIS = ['🍽️', '🍲', '🍝', '🥗', '🍳', '🥩', '🍙', '🥣', '🌮', '🍰'];
+
+        const SAMPLE_RECIPES = [
+            {
+                id: 'sample-1',
+                isSample: true,
+                emoji: '🍝',
+                name: '간장 버터 계란밥',
+                category: '한식',
+                favorite: true,
+                tags: ['초간단', '자취요리', '5분컷'],
+                source: '',
+                updatedAt: Date.now() - 10000,
+                notes: '따뜻한 밥에 버터를 먼저 녹이면 풍미가 훨씬 살아납니다.',
+                ingredientsText: '1. 따뜻한 밥 1공기\n2. 계란 1개\n3. 진간장 1큰술\n4. 버터 1조각\n5. 참기름 0.5큰술\n6. 통깨 약간',
+                stepsText: '1. 따뜻한 밥 위에 버터 1조각을 올려 잔열로 녹여줍니다.\n2. 달걀 프라이(반숙 추천)를 올리고 진간장과 참기름을 두릅니다.\n3. 통깨를 솔솔 뿌린 뒤 슥슥 비벼 맛있게 먹습니다.'
+            },
+            {
+                id: 'sample-2',
+                isSample: true,
+                emoji: '🍲',
+                name: '돼지고기 김치찌개',
+                category: '찌개/국',
+                favorite: true,
+                tags: ['집밥', '밥도둑'],
+                source: '',
+                updatedAt: Date.now() - 20000,
+                notes: '신김치를 먼저 볶아주면 신맛이 부드러워집니다.',
+                ingredientsText: '1. 돼지고기 목살 250g\n2. 잘 익은 김치 300g\n3. 김치 국물 4큰술\n4. 두부 1/2모\n5. 대파 1/2대\n6. 다진 마늘 1큰술\n7. 고춧가루 1.5큰술\n8. 물 또는 육수 500ml',
+                stepsText: '1. 냄비에 돼지고기와 김치를 넣고 중불에서 먼저 볶아줍니다.\n2. 물 500ml와 김치 국물을 붓고 끓어오르면 양념을 넣습니다.\n3. 두부와 대파를 올리고 한소끔 더 끓여 마무리합니다.'
+            },
+            {
+                id: 'sample-3',
+                isSample: true,
+                emoji: '🥗',
+                name: '참치 마요 에그 샌드위치',
+                category: '간식/반찬',
+                favorite: false,
+                tags: ['브런치', '도시락'],
+                source: '',
+                updatedAt: Date.now() - 30000,
+                notes: '참치 기름을 꼭 짜내야 빵이 눅눅해지지 않습니다.',
+                ingredientsText: '1. 식빵 2장\n2. 참치캔 1/2캔 (기름 제거)\n3. 삶은 달걀 1개\n4. 마요네즈 1.5큰술\n5. 후추 약간',
+                stepsText: '1. 식빵을 취향껏 노릇하게 구워 한 김 식힙니다.\n2. 참치, 으깬 달걀, 마요네즈, 후추를 섞어 속재료를 만듭니다.\n3. 식빵 사이에 속재료를 듬뿍 넣고 먹기 좋게 자릅니다.'
+            }
+        ];
+
+        const app = {
+            recipes: [],
+            selectedCategory: '전체',
+            searchQuery: '',
+            onlyFavorites: false,
+            sortBy: 'updated',
+            activeRecipeId: null,
+            editorCategory: '한식',
+            editorEmoji: '🍽️',
+            readyIngredients: {}, // { [recipeId]: { [index]: boolean } }
+            wakeLock: null,
+            timers: [],
+            confirmCallback: null,
+            selectionMode: false,
+            selectedIds: new Set(),
+            longPressTimer: null,
+            longPressTriggered: false,
+
+            init() {
+                this.loadRecipes();
+                this.renderCategories();
+                this.renderGrid();
+                this.setupWakeLockListener();
+                this.setupHistoryNavigation();
+            },
+
+            // =================================================================
+            // TEXT PARSING HELPERS (1. 2. 3. or newline-separated)
+            // =================================================================
+            parseNumberedItems(rawText) {
+                if (!rawText || !String(rawText).trim()) return [];
+                const text = String(rawText).replace(/\r\n/g, '\n').trim();
+
+                // Split by numbered prefixes like "1." or "1)" at start of line or after space/newline
+                const matches = [...text.matchAll(/(?:^|\n|\s+)(\d+)[\.)]\s*/g)];
+                if (matches.length >= 2) {
+                    const items = [];
+                    for (let i = 0; i < matches.length; i++) {
+                        const start = matches[i].index + matches[i][0].length;
+                        const end = i + 1 < matches.length ? matches[i + 1].index : text.length;
+                        const cleaned = text.slice(start, end).replace(/\n+/g, ' ').trim();
+                        if (cleaned) items.push(cleaned);
+                    }
+                    if (items.length > 0) return items;
+                }
+
+                // Fallback: split by line breaks and strip leading numbers if present
+                return text
+                    .split('\n')
+                    .map(line => line.replace(/^\s*\d+[\.)]\s*/, '').trim())
+                    .filter(Boolean);
+            },
+
+            // Convert legacy structured ingredients/steps to plain text when migrating
+            normalizeRecipe(r) {
+                let ingredientsText = r.ingredientsText;
+                if (typeof ingredientsText !== 'string') {
+                    if (Array.isArray(r.ingredients)) {
+                        ingredientsText = r.ingredients
+                            .map((ing, idx) => `${idx + 1}. ${ing.name || ''} ${ing.amount || ''}${ing.unit || ''}`.trim())
+                            .join('\n');
+                    } else {
+                        ingredientsText = '';
+                    }
+                }
+
+                let stepsText = r.stepsText;
+                if (typeof stepsText !== 'string') {
+                    if (Array.isArray(r.steps)) {
+                        stepsText = r.steps
+                            .map((st, idx) => `${idx + 1}. ${typeof st === 'string' ? st : (st.text || '')}`.trim())
+                            .join('\n');
+                    } else {
+                        stepsText = '';
+                    }
+                }
+
+                return {
+                    id: r.id || ('rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6)),
+                    isSample: Boolean(r.isSample),
+                    emoji: r.emoji || '🍽️',
+                    name: r.name || '제목 없는 레시피',
+                    category: EDITOR_CATEGORIES.includes(r.category) ? r.category : '기타',
+                    favorite: Boolean(r.favorite),
+                    tags: Array.isArray(r.tags) ? r.tags : [],
+                    source: r.source || '',
+                    updatedAt: r.updatedAt || Date.now(),
+                    notes: r.notes || '',
+                    ingredientsText,
+                    stepsText
+                };
+            },
+
+            // =================================================================
+            // BROWSER BACK BUTTON HANDLING
+            // =================================================================
+            setupHistoryNavigation() {
+                window.addEventListener('popstate', () => {
+                    if (this.activeRecipeId !== null) {
+                        this.closeViewer(true);
+                    } else if (this.selectionMode) {
+                        this.exitSelectionMode();
+                    }
+                });
+            },
+
+            // =================================================================
+            // SCREEN WAKE LOCK API
+            // =================================================================
+            setupWakeLockListener() {
+                document.addEventListener('visibilitychange', async () => {
+                    if (this.wakeLock !== null && document.visibilityState === 'visible' && this.activeRecipeId !== null) {
+                        await this.requestWakeLock();
+                    }
+                });
+            },
+
+            async toggleWakeLock() {
+                if (this.wakeLock) {
+                    await this.releaseWakeLock();
+                    this.showToast('화면 꺼짐 방지가 해제되었습니다');
+                } else {
+                    await this.requestWakeLock();
+                }
+            },
+
+            async requestWakeLock() {
+                if (!('wakeLock' in navigator)) {
+                    this.showToast('이 브라우저는 화면 꺼짐 방지 기능을 지원하지 않습니다');
+                    return;
+                }
+                try {
+                    this.wakeLock = await navigator.wakeLock.request('screen');
+                    this.updateWakeLockUI(true);
+                    this.showToast('요리 중 화면이 꺼지지 않도록 유지합니다');
+                    this.wakeLock.addEventListener('release', () => {
+                        this.wakeLock = null;
+                        this.updateWakeLockUI(false);
+                    });
+                } catch (err) {
+                    this.updateWakeLockUI(false);
+                    this.showToast('화면 꺼짐 방지를 켤 수 없습니다');
+                }
+            },
+
+            async releaseWakeLock() {
+                if (this.wakeLock) {
+                    try {
+                        await this.wakeLock.release();
+                    } catch (e) {
+                        // Ignore release errors
+                    }
+                    this.wakeLock = null;
+                }
+                this.updateWakeLockUI(false);
+            },
+
+            updateWakeLockUI(active) {
+                const btn = document.getElementById('wakelock-btn');
+                const dot = document.getElementById('wakelock-dot');
+                if (!btn || !dot) return;
+                if (active) {
+                    btn.classList.add('border-sage-500', 'bg-sage-50', 'text-sage-700');
+                    btn.classList.remove('border-cream-300', 'bg-white', 'text-charcoal-800');
+                    dot.classList.add('bg-sage-500');
+                    dot.classList.remove('bg-gray-300');
+                } else {
+                    btn.classList.remove('border-sage-500', 'bg-sage-50', 'text-sage-700');
+                    btn.classList.add('border-cream-300', 'bg-white', 'text-charcoal-800');
+                    dot.classList.remove('bg-sage-500');
+                    dot.classList.add('bg-gray-300');
+                }
+            },
+
+            // =================================================================
+            // STORAGE & SAMPLE DATA MANAGEMENT
+            // =================================================================
+            loadRecipes() {
+                try {
+                    let raw = localStorage.getItem(STORAGE_KEY);
+                    if (!raw) {
+                        raw = localStorage.getItem(LEGACY_STORAGE_KEY);
+                    }
+                    if (raw === null) {
+                        this.recipes = [...SAMPLE_RECIPES];
+                        this.saveToStorage();
+                    } else {
+                        const parsed = JSON.parse(raw);
+                        this.recipes = Array.isArray(parsed) ? parsed.map(item => this.normalizeRecipe(item)) : [];
+                    }
+                } catch (e) {
+                    this.recipes = [...SAMPLE_RECIPES];
+                }
+            },
+
+            saveToStorage() {
+                try {
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(this.recipes));
+                    return true;
+                } catch (e) {
+                    const isQuotaExceeded =
+                        e &&
+                        (e.name === 'QuotaExceededError' ||
+                            e.name === 'NS_ERROR_DOM_QUOTA_REACHED' ||
+                            e.code === 22 ||
+                            e.code === 1014);
+
+                    if (isQuotaExceeded) {
+                        this.showToast('기기 저장 용량이 가득 찼습니다. 백업(.json) 후 일부 레시피를 정리해 주세요.');
+                        this.openBackupModal();
+                    } else {
+                        this.showToast('저장 중 오류가 발생했습니다.');
+                    }
+                    return false;
+                }
+            },
+
+            clearSampleRecipes() {
+                this.openConfirmModal(
+                    '샘플 레시피 비우기',
+                    '기본으로 제공된 추천 레시피 3개를 모두 삭제할까요? 직접 추가한 레시피는 그대로 남습니다.',
+                    () => {
+                        this.recipes = this.recipes.filter(r => !r.isSample);
+                        this.saveToStorage();
+                        this.renderGrid();
+                        this.showToast('샘플 레시피가 정리되었습니다');
+                    }
+                );
+            },
+
+            // =================================================================
+            // FILTERING, SORTING & CATEGORIES
+            // =================================================================
+            resetFilters() {
+                this.exitSelectionMode();
+                this.selectedCategory = '전체';
+                this.searchQuery = '';
+                this.onlyFavorites = false;
+                this.sortBy = 'updated';
+                document.getElementById('search-input').value = '';
+                document.getElementById('clear-search-btn').classList.add('hidden');
+                document.getElementById('sort-select').value = 'updated';
+                this.updateFavFilterUI();
+                this.renderCategories();
+                this.renderGrid();
+            },
+
+            renderCategories() {
+                const container = document.getElementById('category-tabs');
+                container.innerHTML = CATEGORIES.map(cat => {
+                    const active = this.selectedCategory === cat;
+                    return `
+                        <button type="button" onclick="app.selectCategory('${cat}')" 
+                            class="px-4 py-2 rounded-full text-sm font-semibold whitespace-nowrap transition shrink-0 ${
+                                active
+                                    ? 'bg-charcoal-900 text-white shadow-sm'
+                                    : 'bg-white text-charcoal-700 border border-cream-300 hover:bg-cream-100'
+                            }">
+                            ${cat}
+                        </button>
+                    `;
+                }).join('');
+            },
+
+            renderEditorCategoryChips() {
+                const container = document.getElementById('editor-category-chips');
+                container.innerHTML = EDITOR_CATEGORIES.map(cat => {
+                    const active = this.editorCategory === cat;
+                    return `
+                        <button type="button" onclick="app.setEditorCategory('${cat}')"
+                            class="px-3.5 py-2 rounded-full text-xs sm:text-sm font-semibold whitespace-nowrap transition shrink-0 border ${
+                                active
+                                    ? 'bg-terracotta-500 text-white border-terracotta-500 shadow-sm'
+                                    : 'bg-cream-50 text-charcoal-700 border-cream-300 hover:bg-cream-100'
+                            }">
+                            ${cat}
+                        </button>
+                    `;
+                }).join('');
+            },
+
+            setEditorCategory(cat) {
+                this.editorCategory = cat;
+                this.renderEditorCategoryChips();
+            },
+
+            cycleEmoji() {
+                const idx = RECIPE_EMOJIS.indexOf(this.editorEmoji);
+                const nextIdx = (idx + 1) % RECIPE_EMOJIS.length;
+                this.editorEmoji = RECIPE_EMOJIS[nextIdx];
+                document.getElementById('emoji-picker-btn').textContent = this.editorEmoji;
+            },
+
+            selectCategory(cat) {
+                this.exitSelectionMode();
+                this.selectedCategory = cat;
+                this.renderCategories();
+                this.renderGrid();
+            },
+
+            handleSearch(val) {
+                this.searchQuery = val.trim().toLowerCase();
+                document.getElementById('clear-search-btn').classList.toggle('hidden', !val);
+                this.renderGrid();
+            },
+
+            clearSearch() {
+                document.getElementById('search-input').value = '';
+                this.handleSearch('');
+            },
+
+            toggleFavFilter() {
+                this.exitSelectionMode();
+                this.onlyFavorites = !this.onlyFavorites;
+                this.updateFavFilterUI();
+                this.renderGrid();
+            },
+
+            updateFavFilterUI() {
+                const btn = document.getElementById('fav-filter-btn');
+                const icon = document.getElementById('fav-filter-icon');
+                if (this.onlyFavorites) {
+                    btn.classList.add('border-terracotta-500', 'bg-terracotta-50', 'text-terracotta-700');
+                    btn.classList.remove('border-cream-300', 'bg-white', 'text-charcoal-800');
+                    icon.classList.add('text-terracotta-500');
+                    icon.classList.remove('text-gray-400');
+                } else {
+                    btn.classList.remove('border-terracotta-500', 'bg-terracotta-50', 'text-terracotta-700');
+                    btn.classList.add('border-cream-300', 'bg-white', 'text-charcoal-800');
+                    icon.classList.remove('text-terracotta-500');
+                    icon.classList.add('text-gray-400');
+                }
+            },
+
+            handleSort(val) {
+                this.sortBy = val;
+                this.renderGrid();
+            },
+
+            toggleFavorite(id) {
+                const recipe = this.recipes.find(r => r.id === id);
+                if (!recipe) return;
+                recipe.favorite = !recipe.favorite;
+                this.saveToStorage();
+                this.renderGrid();
+                if (this.activeRecipeId === id) {
+                    this.renderViewer();
+                }
+            },
+
+            getFilteredRecipes() {
+                return this.recipes
+                    .filter(r => {
+                        if (this.selectedCategory !== '전체' && r.category !== this.selectedCategory) return false;
+                        if (this.onlyFavorites && !r.favorite) return false;
+                        if (this.searchQuery) {
+                            const q = this.searchQuery.replace(/^#/, '');
+                            const inName = (r.name || '').toLowerCase().includes(q);
+                            const inCat = (r.category || '').toLowerCase().includes(q);
+                            const inTags = (r.tags || []).some(t => t.toLowerCase().includes(q));
+                            const inIng = (r.ingredientsText || '').toLowerCase().includes(q);
+                            const inSteps = (r.stepsText || '').toLowerCase().includes(q);
+                            if (!inName && !inCat && !inTags && !inIng && !inSteps) return false;
+                        }
+                        return true;
+                    })
+                    .sort((a, b) => {
+                        if (this.sortBy === 'name') return a.name.localeCompare(b.name, 'ko');
+                        return (b.updatedAt || 0) - (a.updatedAt || 0);
+                    });
+            },
+
+            // =================================================================
+            // LONG-PRESS MULTI-SELECT & BULK DELETE
+            // =================================================================
+            handleCardPointerDown(event, id) {
+                if (event.target.closest('button')) return;
+                this.longPressTriggered = false;
+                clearTimeout(this.longPressTimer);
+                this.longPressTimer = setTimeout(() => {
+                    this.longPressTriggered = true;
+                    this.enterSelectionMode(id);
+                }, 480);
+            },
+
+            handleCardPointerUp() {
+                clearTimeout(this.longPressTimer);
+            },
+
+            handleCardClick(id) {
+                if (this.longPressTriggered) {
+                    this.longPressTriggered = false;
+                    return;
+                }
+                if (this.selectionMode) {
+                    this.toggleSelectRecipe(id);
+                    return;
+                }
+                this.openViewer(id);
+            },
+
+            enterSelectionMode(initialId = null) {
+                this.selectionMode = true;
+                this.selectedIds.clear();
+                if (initialId) {
+                    this.selectedIds.add(initialId);
+                }
+                this.updateSelectionBar();
+                this.renderGrid();
+                this.showToast('삭제할 레시피를 여러 개 선택할 수 있습니다');
+            },
+
+            exitSelectionMode() {
+                if (!this.selectionMode) return;
+                this.selectionMode = false;
+                this.selectedIds.clear();
+                this.updateSelectionBar();
+                this.renderGrid();
+            },
+
+            toggleSelectRecipe(id) {
+                if (this.selectedIds.has(id)) {
+                    this.selectedIds.delete(id);
+                } else {
+                    this.selectedIds.add(id);
+                }
+                if (this.selectedIds.size === 0) {
+                    this.exitSelectionMode();
+                    return;
+                }
+                this.updateSelectionBar();
+                this.renderGrid();
+            },
+
+            toggleSelectAll() {
+                const visibleIds = this.getFilteredRecipes().map(r => r.id);
+                const allSelected = visibleIds.length > 0 && visibleIds.every(id => this.selectedIds.has(id));
+                if (allSelected) {
+                    visibleIds.forEach(id => this.selectedIds.delete(id));
+                } else {
+                    visibleIds.forEach(id => this.selectedIds.add(id));
+                }
+                if (this.selectedIds.size === 0) {
+                    this.exitSelectionMode();
+                    return;
+                }
+                this.updateSelectionBar();
+                this.renderGrid();
+            },
+
+            updateSelectionBar() {
+                const bar = document.getElementById('multi-select-bar');
+                const label = document.getElementById('selected-count-label');
+                if (!this.selectionMode) {
+                    bar.classList.add('hidden');
+                    return;
+                }
+                bar.classList.remove('hidden');
+                label.textContent = `${this.selectedIds.size}개 선택됨`;
+            },
+
+            requestBulkDelete() {
+                const count = this.selectedIds.size;
+                if (count === 0) return;
+
+                this.openConfirmModal(
+                    '선택한 레시피 삭제',
+                    `선택한 ${count}개의 레시피를 정말 삭제하시겠습니까?`,
+                    () => {
+                        const targets = new Set(this.selectedIds);
+                        this.recipes = this.recipes.filter(r => !targets.has(r.id));
+                        this.saveToStorage();
+                        this.selectionMode = false;
+                        this.selectedIds.clear();
+                        this.updateSelectionBar();
+                        this.renderGrid();
+                        this.showToast(`${count}개의 레시피가 삭제되었습니다`);
+                    }
+                );
+            },
+
+            // =================================================================
+            // RECIPE GRID RENDERING
+            // =================================================================
+            renderGrid() {
+                const hasSamples = this.recipes.some(r => r.isSample);
+                document.getElementById('sample-banner').classList.toggle('hidden', !hasSamples);
+
+                const filtered = this.getFilteredRecipes();
+                const grid = document.getElementById('recipe-grid');
+                const emptyState = document.getElementById('empty-state');
+                document.getElementById('recipe-count-label').textContent = `총 ${filtered.length}개의 레시피`;
+
+                if (filtered.length === 0) {
+                    grid.innerHTML = '';
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                emptyState.classList.add('hidden');
+                grid.innerHTML = filtered.map(recipe => {
+                    const ingItems = this.parseNumberedItems(recipe.ingredientsText);
+                    const stepItems = this.parseNumberedItems(recipe.stepsText);
+                    const ingPreview = ingItems.slice(0, 3).map((item, i) => `${i + 1}. ${item}`).join(' · ');
+                    const tagsHtml = (recipe.tags || []).slice(0, 3).map(t =>
+                        `<span class="text-xs px-2 py-0.5 rounded-md bg-cream-100 text-charcoal-700">#${this.escapeHtml(t)}</span>`
+                    ).join('');
+                    const isSelected = this.selectedIds.has(recipe.id);
+                    const selectedBorder = isSelected
+                        ? 'border-2 border-terracotta-500 ring-4 ring-terracotta-500/10 bg-terracotta-50/20'
+                        : 'border-cream-200 bg-white';
+
+                    const selectionBadge = this.selectionMode
+                        ? `<span class="w-5 h-5 rounded-md flex items-center justify-center text-xs font-bold border ${isSelected ? 'bg-terracotta-500 border-terracotta-500 text-white' : 'bg-white border-gray-300 text-transparent'}">✓</span>`
+                        : '';
+
+                    return `
+                        <div onclick="app.handleCardClick('${recipe.id}')"
+                             onpointerdown="app.handleCardPointerDown(event, '${recipe.id}')"
+                             onpointerup="app.handleCardPointerUp()"
+                             onpointerleave="app.handleCardPointerUp()"
+                             onpointercancel="app.handleCardPointerUp()"
+                             class="rounded-3xl border p-5 flex flex-col justify-between cursor-pointer card-hover relative group select-none ${selectedBorder}">
+                            <div>
+                                <div class="flex items-center justify-between gap-2 mb-3">
+                                    <div class="flex items-center gap-1.5">
+                                        ${selectionBadge}
+                                        <span class="text-lg leading-none">${this.escapeHtml(recipe.emoji || '🍽️')}</span>
+                                        <span class="px-2.5 py-1 rounded-lg bg-terracotta-50 text-terracotta-700 text-xs font-bold">${this.escapeHtml(recipe.category)}</span>
+                                        ${recipe.isSample ? '<span class="px-2 py-0.5 rounded-md bg-sage-50 text-sage-700 text-[11px] font-medium">샘플</span>' : ''}
+                                    </div>
+                                    <button type="button" onclick="event.stopPropagation(); app.toggleFavorite('${recipe.id}')" 
+                                        class="p-1.5 -mr-1.5 rounded-full hover:bg-cream-100 transition" title="즐겨찾기">
+                                        <svg class="w-5 h-5 ${recipe.favorite ? 'text-amber-400' : 'text-gray-300 group-hover:text-gray-400'}" fill="currentColor" viewBox="0 0 20 20">
+                                            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                        </svg>
+                                    </button>
+                                </div>
+
+                                <h3 class="font-serif text-lg font-bold text-charcoal-900 mb-2 leading-snug">${this.escapeHtml(recipe.name)}</h3>
+
+                                <div class="flex items-center gap-3 text-xs text-charcoal-700/80 mb-3">
+                                    <span>🥕 재료 ${ingItems.length}개</span>
+                                    <span>•</span>
+                                    <span>🍳 조리 ${stepItems.length}단계</span>
+                                </div>
+
+                                <p class="text-xs text-gray-500 line-clamp-2 mb-4">${this.escapeHtml(ingPreview || '재료 메모 없음')}</p>
+                            </div>
+
+                            <div class="flex flex-wrap gap-1.5 pt-3 border-t border-cream-100">
+                                ${tagsHtml || '<span class="text-[11px] text-gray-400">태그 없음</span>'}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            },
+
+            // =================================================================
+            // RECIPE VIEWER (NUMBERED INGREDIENTS + READY CHECK + NUMBERED STEPS)
+            // =================================================================
+            openViewer(id) {
+                const recipe = this.recipes.find(r => r.id === id);
+                if (!recipe) return;
+                const wasClosed = this.activeRecipeId === null;
+                this.activeRecipeId = id;
+                document.getElementById('viewer-dropdown').classList.add('hidden');
+                this.renderViewer();
+                document.getElementById('viewer-modal').classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+                if (wasClosed) {
+                    try {
+                        history.pushState({ viewerOpen: true, recipeId: id }, '');
+                    } catch (e) {
+                        // Ignore history push errors
+                    }
+                }
+            },
+
+            closeViewer(fromPopstate = false) {
+                document.getElementById('viewer-modal').classList.add('hidden');
+                document.body.style.overflow = '';
+                this.activeRecipeId = null;
+                this.releaseWakeLock();
+                if (!fromPopstate && history.state && history.state.viewerOpen) {
+                    try {
+                        history.back();
+                    } catch (e) {
+                        // Ignore history back errors
+                    }
+                }
+            },
+
+            toggleViewerMenu() {
+                document.getElementById('viewer-dropdown').classList.toggle('hidden');
+            },
+
+            toggleIngredientReady(recipeId, index) {
+                if (!this.readyIngredients[recipeId]) {
+                    this.readyIngredients[recipeId] = {};
+                }
+                this.readyIngredients[recipeId][index] = !this.readyIngredients[recipeId][index];
+                this.renderViewer();
+            },
+
+            resetReadyIngredients(recipeId) {
+                this.readyIngredients[recipeId] = {};
+                this.renderViewer();
+                this.showToast('재료 준비 체크를 초기화했습니다');
+            },
+
+            renderViewer() {
+                const recipe = this.recipes.find(r => r.id === this.activeRecipeId);
+                if (!recipe) return;
+
+                const ingredients = this.parseNumberedItems(recipe.ingredientsText);
+                const steps = this.parseNumberedItems(recipe.stepsText);
+                const readyMap = this.readyIngredients[recipe.id] || {};
+                const readyCount = ingredients.filter((_, idx) => Boolean(readyMap[idx])).length;
+
+                const tagsHtml = (recipe.tags || []).map(t =>
+                    `<span class="px-2.5 py-1 rounded-full bg-cream-200/80 text-charcoal-800 text-xs font-medium">#${this.escapeHtml(t)}</span>`
+                ).join('');
+
+                const ingredientsHtml = ingredients.map((item, idx) => {
+                    const isReady = Boolean(readyMap[idx]);
+                    return `
+                        <button type="button" onclick="app.toggleIngredientReady('${recipe.id}', ${idx})"
+                            class="w-full text-left flex items-center justify-between gap-3 p-3 rounded-xl border transition ${
+                                isReady
+                                    ? 'bg-sage-50/70 border-sage-200 text-gray-400'
+                                    : 'bg-cream-50/70 hover:bg-cream-100 border-cream-200 text-charcoal-900'
+                            }">
+                            <div class="flex items-start gap-2.5 min-w-0">
+                                <span class="w-6 h-6 shrink-0 rounded-full text-xs font-bold flex items-center justify-center mt-0.5 ${
+                                    isReady ? 'bg-sage-600 text-white' : 'bg-terracotta-100 text-terracotta-700'
+                                }">${idx + 1}</span>
+                                <span class="text-sm sm:text-base leading-snug ${isReady ? 'line-through' : 'font-medium'}">${this.escapeHtml(item)}</span>
+                            </div>
+                            <span class="shrink-0 px-2.5 py-1 rounded-lg text-xs font-bold ${
+                                isReady
+                                    ? 'bg-sage-600 text-white'
+                                    : 'bg-white border border-cream-300 text-charcoal-700'
+                            }">
+                                ${isReady ? '✓ 준비완료' : '준비완료'}
+                            </span>
+                        </button>
+                    `;
+                }).join('');
+
+                const stepsHtml = steps.map((stepText, idx) => `
+                    <div class="p-4 rounded-2xl bg-white border border-cream-200 shadow-sm flex items-start gap-3.5">
+                        <div class="w-7 h-7 rounded-full bg-terracotta-500 text-white font-bold text-sm flex items-center justify-center shrink-0 mt-0.5">
+                            ${idx + 1}
+                        </div>
+                        <p class="text-sm sm:text-base text-charcoal-800 leading-relaxed flex-1">${this.escapeHtml(stepText)}</p>
+                    </div>
+                `).join('');
+
+                let sourceHtml = '';
+                if (recipe.source) {
+                    const isUrl = /^https?:\/\//i.test(recipe.source.trim());
+                    sourceHtml = isUrl
+                        ? `<a href="${this.escapeHtml(recipe.source.trim())}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1 text-xs sm:text-sm text-terracotta-600 underline break-all">🔗 ${this.escapeHtml(recipe.source.trim())}</a>`
+                        : `<p class="text-xs sm:text-sm text-charcoal-700">📌 출처: ${this.escapeHtml(recipe.source)}</p>`;
+                }
+
+                document.getElementById('viewer-content').innerHTML = `
+                    <!-- Recipe Header Card -->
+                    <div class="bg-white rounded-3xl p-5 sm:p-7 border border-cream-200 shadow-sm mb-6">
+                        <div class="flex items-start justify-between gap-3 mb-3">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="text-2xl leading-none">${this.escapeHtml(recipe.emoji || '🍽️')}</span>
+                                <span class="px-3 py-1 rounded-full bg-terracotta-50 text-terracotta-700 text-xs font-bold">${this.escapeHtml(recipe.category)}</span>
+                                ${tagsHtml}
+                            </div>
+                            <button type="button" onclick="app.toggleFavorite('${recipe.id}')" class="p-2 rounded-full hover:bg-cream-100 transition shrink-0" title="즐겨찾기">
+                                <svg class="w-6 h-6 ${recipe.favorite ? 'text-amber-400' : 'text-gray-300'}" fill="currentColor" viewBox="0 0 20 20">
+                                    <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"></path>
+                                </svg>
+                            </button>
+                        </div>
+
+                        <h1 class="font-serif text-2xl sm:text-3xl font-bold text-charcoal-900 mb-2">${this.escapeHtml(recipe.name)}</h1>
+                        ${sourceHtml ? `<div class="mt-2">${sourceHtml}</div>` : ''}
+                    </div>
+
+                    <!-- Main Columns: Numbered Ingredients (with Ready Check) & Numbered Steps -->
+                    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+                        <div class="lg:col-span-5">
+                            <div class="bg-white rounded-3xl p-5 border border-cream-200 shadow-sm space-y-3">
+                                <div class="flex items-center justify-between gap-2 pb-2 border-b border-cream-100">
+                                    <div>
+                                        <h2 class="font-bold text-lg text-charcoal-900">재료</h2>
+                                        <p class="text-xs text-sage-700 font-medium">준비완료 ${readyCount} / ${ingredients.length}</p>
+                                    </div>
+                                    ${readyCount > 0 ? `
+                                        <button type="button" onclick="app.resetReadyIngredients('${recipe.id}')" class="px-2.5 py-1 rounded-lg bg-cream-100 hover:bg-cream-200 text-xs font-semibold text-charcoal-700 transition">
+                                            체크 초기화
+                                        </button>
+                                    ` : ''}
+                                </div>
+                                <div class="space-y-2">
+                                    ${ingredientsHtml || '<p class="text-sm text-gray-400 py-2">등록된 재료가 없습니다.</p>'}
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="lg:col-span-7 space-y-4">
+                            <h2 class="font-bold text-lg text-charcoal-900 px-1">조리법 (${steps.length}단계)</h2>
+                            <div class="space-y-3">
+                                ${stepsHtml || '<div class="p-5 rounded-2xl bg-white border border-cream-200 text-sm text-gray-400">등록된 조리법이 없습니다.</div>'}
+                            </div>
+
+                            ${recipe.notes ? `
+                                <div class="p-5 rounded-2xl bg-amber-50/70 border border-amber-200/80 space-y-1.5">
+                                    <div class="text-sm font-bold text-amber-900 flex items-center gap-1.5">
+                                        <span>💡</span>
+                                        <span>메모</span>
+                                    </div>
+                                    <p class="text-sm text-amber-950/85 leading-relaxed whitespace-pre-line">${this.escapeHtml(recipe.notes)}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            },
+
+            // =================================================================
+            // RECIPE EDITOR (ADD / EDIT / DUPLICATE / DELETE)
+            // =================================================================
+            openEditorModal(existingRecipe = null) {
+                document.getElementById('viewer-dropdown').classList.add('hidden');
+                const form = document.getElementById('recipe-form');
+                form.reset();
+
+                if (existingRecipe) {
+                    const norm = this.normalizeRecipe(existingRecipe);
+                    document.getElementById('editor-title').textContent = '레시피 수정';
+                    document.getElementById('edit-id').value = norm.id;
+                    document.getElementById('edit-name').value = norm.name;
+                    this.editorEmoji = norm.emoji || '🍽️';
+                    this.editorCategory = norm.category || '한식';
+                    document.getElementById('edit-tags').value = (norm.tags || []).join(', ');
+                    document.getElementById('edit-source').value = norm.source || '';
+                    document.getElementById('edit-ingredients-text').value = norm.ingredientsText || '';
+                    document.getElementById('edit-steps-text').value = norm.stepsText || '';
+                    document.getElementById('edit-notes').value = norm.notes || '';
+                } else {
+                    document.getElementById('editor-title').textContent = '레시피 입력';
+                    document.getElementById('edit-id').value = '';
+                    this.editorEmoji = '🍽️';
+                    this.editorCategory = this.selectedCategory !== '전체' && EDITOR_CATEGORIES.includes(this.selectedCategory)
+                        ? this.selectedCategory
+                        : '한식';
+                }
+
+                document.getElementById('emoji-picker-btn').textContent = this.editorEmoji;
+                this.renderEditorCategoryChips();
+                document.getElementById('editor-modal').classList.remove('hidden');
+                document.body.style.overflow = 'hidden';
+            },
+
+            closeEditorModal() {
+                document.getElementById('editor-modal').classList.add('hidden');
+                if (this.activeRecipeId === null) {
+                    document.body.style.overflow = '';
+                }
+            },
+
+            saveRecipe(event) {
+                event.preventDefault();
+
+                const idInput = document.getElementById('edit-id').value;
+                const name = document.getElementById('edit-name').value.trim();
+                if (!name) return;
+
+                const tags = document.getElementById('edit-tags').value
+                    .split(',')
+                    .map(t => t.replace(/^#/, '').trim())
+                    .filter(Boolean);
+
+                const ingredientsText = document.getElementById('edit-ingredients-text').value.trim();
+                const stepsText = document.getElementById('edit-steps-text').value.trim();
+
+                const recipeData = {
+                    id: idInput || ('rec-' + Date.now()),
+                    isSample: false,
+                    emoji: this.editorEmoji || '🍽️',
+                    name,
+                    category: this.editorCategory || '기타',
+                    favorite: false,
+                    tags,
+                    source: document.getElementById('edit-source').value.trim(),
+                    updatedAt: Date.now(),
+                    ingredientsText,
+                    stepsText,
+                    notes: document.getElementById('edit-notes').value.trim()
+                };
+
+                if (idInput) {
+                    const idx = this.recipes.findIndex(r => r.id === idInput);
+                    if (idx !== -1) {
+                        recipeData.favorite = this.recipes[idx].favorite;
+                        this.recipes[idx] = recipeData;
+                    } else {
+                        this.recipes.unshift(recipeData);
+                    }
+                    this.showToast('레시피가 수정되었습니다');
+                } else {
+                    this.recipes.unshift(recipeData);
+                    this.showToast('새 레시피가 저장되었습니다');
+                }
+
+                if (!this.saveToStorage()) return;
+
+                this.closeEditorModal();
+                this.renderGrid();
+
+                if (this.activeRecipeId === recipeData.id) {
+                    this.renderViewer();
+                }
+            },
+
+            editCurrentRecipe() {
+                const recipe = this.recipes.find(r => r.id === this.activeRecipeId);
+                if (recipe) this.openEditorModal(recipe);
+            },
+
+            duplicateCurrentRecipe() {
+                const recipe = this.recipes.find(r => r.id === this.activeRecipeId);
+                if (!recipe) return;
+                document.getElementById('viewer-dropdown').classList.add('hidden');
+                const copy = JSON.parse(JSON.stringify(recipe));
+                copy.id = 'rec-' + Date.now();
+                copy.isSample = false;
+                copy.name = recipe.name + ' (복사본)';
+                copy.updatedAt = Date.now();
+                this.recipes.unshift(copy);
+                if (!this.saveToStorage()) return;
+                this.renderGrid();
+                this.openViewer(copy.id);
+                this.showToast('레시피가 복제되었습니다');
+            },
+
+            requestDeleteRecipe() {
+                document.getElementById('viewer-dropdown').classList.add('hidden');
+                const recipe = this.recipes.find(r => r.id === this.activeRecipeId);
+                if (!recipe) return;
+
+                this.openConfirmModal(
+                    '레시피 삭제',
+                    `'${recipe.name}' 레시피를 정말 삭제하시겠습니까?`,
+                    () => {
+                        this.recipes = this.recipes.filter(r => r.id !== this.activeRecipeId);
+                        this.saveToStorage();
+                        this.closeViewer();
+                        this.renderGrid();
+                        this.showToast('레시피가 삭제되었습니다');
+                    }
+                );
+            },
+
+            // =================================================================
+            // BACKUP & RESTORE (.JSON)
+            // =================================================================
+            openBackupModal() {
+                document.getElementById('backup-modal').classList.remove('hidden');
+            },
+
+            closeBackupModal() {
+                document.getElementById('backup-modal').classList.add('hidden');
+            },
+
+            exportData() {
+                try {
+                    const dataStr = JSON.stringify(this.recipes, null, 2);
+                    const blob = new Blob([dataStr], { type: 'application/json' });
+                    const url = URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    const dateStr = new Date().toISOString().slice(0, 10);
+                    a.href = url;
+                    a.download = `나만의_키친북_백업_${dateStr}.json`;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                    this.showToast('백업 파일(.json)이 다운로드되었습니다');
+                } catch (e) {
+                    this.showToast('백업 파일 생성 중 오류가 발생했습니다');
+                }
+            },
+
+            importData(event) {
+                const file = event.target.files && event.target.files[0];
+                if (!file) return;
+
+                const reader = new FileReader();
+                reader.onload = (e) => {
+                    try {
+                        const imported = JSON.parse(e.target.result);
+                        if (!Array.isArray(imported)) {
+                            throw new Error('Invalid format');
+                        }
+
+                        let addedCount = 0;
+                        const existingIds = new Set(this.recipes.map(r => r.id));
+
+                        imported.forEach(item => {
+                            if (item && item.name) {
+                                const norm = this.normalizeRecipe(item);
+                                if (existingIds.has(norm.id)) {
+                                    norm.id = 'rec-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6);
+                                }
+                                this.recipes.unshift(norm);
+                                addedCount++;
+                            }
+                        });
+
+                        if (addedCount === 0) {
+                            this.showToast('불러올 수 있는 레시피가 파일에 없습니다.');
+                        } else if (this.saveToStorage()) {
+                            this.renderGrid();
+                            this.closeBackupModal();
+                            this.showToast(`${addedCount}개의 레시피를 불러왔습니다!`);
+                        }
+                    } catch (err) {
+                        this.showToast('올바른 레시피 백업 파일(.json)이 아닙니다.');
+                    }
+                    event.target.value = '';
+                };
+                reader.readAsText(file);
+            },
+
+            // =================================================================
+            // UI HELPERS (CONFIRM MODAL, TOAST, ESCAPE HTML)
+            // =================================================================
+            openConfirmModal(title, message, onConfirm) {
+                document.getElementById('confirm-title').textContent = title;
+                document.getElementById('confirm-message').textContent = message;
+                const okBtn = document.getElementById('confirm-ok-btn');
+                okBtn.onclick = () => {
+                    this.closeConfirmModal();
+                    if (onConfirm) onConfirm();
+                };
+                document.getElementById('confirm-modal').classList.remove('hidden');
+            },
+
+            closeConfirmModal() {
+                document.getElementById('confirm-modal').classList.add('hidden');
+            },
+
+            showToast(msg) {
+                const toast = document.getElementById('toast');
+                document.getElementById('toast-msg').textContent = msg;
+                toast.classList.remove('opacity-0', '-translate-y-2');
+                clearTimeout(this.toastTimeout);
+                this.toastTimeout = setTimeout(() => {
+                    toast.classList.add('opacity-0', '-translate-y-2');
+                }, 2600);
+            },
+
+            escapeHtml(str) {
+                if (str === null || str === undefined) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#039;');
+            }
+        };
+
+        window.addEventListener('DOMContentLoaded', () => app.init());
+    </script>
+</body>
+</html>
